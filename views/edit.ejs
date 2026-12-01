@@ -7,7 +7,7 @@
   <body>
     <h1>Edit Song</h1>
 
-    <form method="POST" action="/edit/<%= song.id %>">
+    <form id="edit-song" method="POST" action="/edit/<%= song.id %>">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
 
     <input
@@ -31,16 +31,15 @@
       placeholder="YouTube URL"
       value="<%= song.video_url || '' %>"
     />
-
-
-      <button type="submit">
-        Update Song
-      </button>
-
     </form>
 
-    <p>
-      <a href="/">← Back</a>
-    </p>
+    <div class="edit-actions">
+      <button type="submit" form="edit-song">Update Song</button>
+      <a class="button-link" href="/">Back</a>
+      <form method="POST" action="/delete/<%= song.id %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <button class="button-danger" type="submit" onclick="return confirm('Are you sure?')">Delete</button>
+      </form>
+    </div>
   </body>
 </html>

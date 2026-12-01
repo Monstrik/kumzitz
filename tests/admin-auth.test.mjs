@@ -96,13 +96,19 @@ test("admin login protects every song mutation and controls visibility", async (
         const authenticated = await admin("/");
         assert.match(authenticated.text, /Add Song/);
         assert.match(authenticated.text, />Edit</);
-        assert.match(authenticated.text, />Delete</);
+        assert.match(authenticated.text, /class="song-button" href="\/edit\/1"/);
+        assert.doesNotMatch(authenticated.text, /action="\/delete\//);
         assert.match(authenticated.text, /Log out/);
         assert.notEqual(authenticated.token, login.token);
         assert.equal((await guest("/")).text.includes("Add Song"), false);
         const _csrf = authenticated.token;
         assert.equal((await admin("/admin")).status, 200);
-        assert.equal((await admin("/edit/1")).status, 200);
+        const edit = await admin("/edit/1");
+        assert.equal(edit.status, 200);
+        assert.match(edit.text, /action="\/delete\/1"/);
+        assert.match(edit.text, />Delete</);
+        assert.match(edit.text, /onclick="return confirm\(/);
+        assert.equal(edit.token, _csrf);
         for (const url of ["/add-song", "/edit/1", "/delete/1", "/logout"]) {
             assert.equal((await admin(url, { _csrf: "forged" })).status, 403);
         }

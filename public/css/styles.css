@@ -21,8 +21,13 @@ body {
   margin-top: 16px;
 }
 
-.song-footer .video-button {
-  padding: 6px 10px;
+.song-footer .song-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 10px;
   border-radius: 6px;
   background: #4CAF50;
   color: white;
@@ -82,4 +87,35 @@ button {
 
 a {
   color: #7CFFB2;
+}
+
+.button-danger {
+  background: #c62828;
+}
+
+.edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.edit-actions form {
+  margin: 0 0 0 auto;
+}
+
+.edit-actions button,
+.edit-actions .button-link {
+  padding: 12px;
+  font: inherit;
+  white-space: nowrap;
+}
+
+.button-link {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: #4CAF50;
+  color: white;
+  font-size: 14px;
+  text-decoration: none;
 }
