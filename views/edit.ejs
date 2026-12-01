@@ -18,10 +18,12 @@
 
     <textarea
       name="chords"
+      aria-describedby="chords-help"
       rows="10"
       placeholder="Chords"
       required
     ><%= song.chords %></textarea>
+    <p id="chords-help">For transposition, put chords on their own lines (Am G C) or in brackets within lyrics ([Am]Hello).</p>
 
     <input
       name="video_url"

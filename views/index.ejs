@@ -3,6 +3,7 @@
     <title>Kumzitz</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="/css/styles.css">
+    <script type="module" src="/js/song-transposition.mjs"></script>
   </head>
   <body>
     <h1>🎸 Kumzitz</h1>
@@ -14,9 +15,12 @@
     <% songs.forEach(song => { %>
     <div class="song">
       <h2><%= song.title %></h2>
-        <div class="song-text">
-        <%= song.chords %>
-        </div>
+      <div class="transposition-controls" role="group" aria-label="Transpose <%= song.title %>" hidden>
+        <button type="button" data-transpose="-1" aria-label="Transpose down one semitone">−</button>
+        <span data-transposition aria-live="polite">Original key</span>
+        <button type="button" data-transpose="1" aria-label="Transpose up one semitone">+</button>
+      </div>
+      <div class="song-text"><%= song.chords %></div>
 
       <%
         if (song.video_url) {
