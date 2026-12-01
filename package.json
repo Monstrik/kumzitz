@@ -5,6 +5,7 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "ts-node-dev src/server.ts",
+    "dev:local": "DATA_SOURCE=local ts-node-dev --ignore-watch src/data src/server.ts",
     "build": "tsc"
   },
   "dependencies": {

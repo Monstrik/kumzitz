@@ -1,14 +1,17 @@
 import dotenv from "dotenv";
-import express from "express";
+import express, { ErrorRequestHandler } from "express";
 import path from "path";
-import { createClient } from "@supabase/supabase-js";
+import { createLocalSongStore, createSupabaseSongStore, SongNotFoundError } from "./song-store";
 
 dotenv.config();
 
-const supabase = createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_KEY!
-);
+const local = process.env.DATA_SOURCE === "local";
+if (process.env.DATA_SOURCE && !["local", "supabase"].includes(process.env.DATA_SOURCE)) {
+    throw new Error("DATA_SOURCE must be local or supabase");
+}
+const songs = local
+    ? createLocalSongStore(path.resolve(__dirname, "../src/data/songs.json"))
+    : createSupabaseSongStore();
 
 const app = express();
 const PORT = 3000;
@@ -22,16 +25,7 @@ app.use(express.urlencoded({ extended: true }));
 
 app.get("/", async (req, res) => {
 
-    const { data: songs, error } = await supabase
-        .from("songs")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-    if (error) {
-        return res.send(error.message);
-    }
-
-    res.render('index', { songs });
+    res.render('index', { songs: await songs.list() });
 });
 
 app.get("/admin", (req, res) => {
@@ -42,48 +36,21 @@ app.post("/add-song", async (req, res) => {
 
     const { title, chords, video_url } = req.body;
 
-    const { error } = await supabase
-        .from("songs")
-        .insert({
-            title,
-            chords,
-            video_url
-        });
-
-    if (error) {
-        return res.send(error.message);
-    }
+    await songs.add({ title, chords, video_url });
 
     res.redirect("/");
 });
 
 app.get("/edit/:id", async (req, res) => {
     const { id } = req.params;
-    const { data: song, error } = await supabase
-        .from("songs")
-        .select("*")
-        .eq("id", id)
-        .single();
-
-    if (error) {
-        return res.send(error.message);
-    }
-
-    res.render('edit', { song });
+    res.render('edit', { song: await songs.get(id) });
 });
 
 app.post("/edit/:id", async (req, res) => {
     const { id } = req.params;
     const { title, chords, video_url } = req.body;
 
-    const { error } = await supabase
-        .from("songs")
-        .update({ title, chords, video_url })
-        .eq("id", id);
-
-    if (error) {
-        return res.send(error.message);
-    }
+    await songs.update(id, { title, chords, video_url });
 
     res.redirect("/");
 });
@@ -91,18 +58,22 @@ app.post("/edit/:id", async (req, res) => {
 app.post("/delete/:id", async (req, res) => {
     const { id } = req.params;
 
-    const { error } = await supabase
-        .from("songs")
-        .delete()
-        .eq("id", id);
-
-    if (error) {
-        return res.send(error.message);
-    }
+    await songs.delete(id);
 
     res.redirect("/");
 });
 
+const handleError: ErrorRequestHandler = (error, req, res, next) => {
+    if (error instanceof SongNotFoundError) {
+        res.status(404).send(error.message);
+        return;
+    }
+    console.error(error);
+    res.status(500).send("Unable to process songs. Check the server logs.");
+};
+app.use(handleError);
+
 app.listen(PORT, () => {
     console.log(`Running on http://localhost:${PORT}`);
+    console.log(`Song storage: ${local ? "src/data/songs.json" : "Supabase"}`);
 });
