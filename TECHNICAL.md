@@ -2,6 +2,22 @@
 
 [Back to README](README.md)
 
+## Mobile installation
+
+`public/manifest.webmanifest` requests standalone display and uses `/` as the
+app's start URL and scope. Shared metadata in `views/partials/app-head.ejs`
+enables home-screen launching on Android and iOS. App icons live in
+`public/icons`; the 192px and 512px icons include padding for maskable shapes.
+
+Deploy over HTTPS and serve the manifest and icons publicly. Installation is
+handled through the browser's **Add to Home screen** or **Install app** action;
+automatic install prompts depend on the browser. Browser tabs keep their
+normal address bar; standalone display applies when launched from the installed
+icon. External video links still open separately.
+
+There is no offline cache or service worker: song pages and admin forms always
+use the server, so installation does not make songs available offline.
+
 ## Tests
 
 Run `pnpm test` to build TypeScript and run all tests.
