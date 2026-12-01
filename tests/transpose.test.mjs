@@ -39,7 +39,7 @@ test("preserves the original spelling at zero and whole-octave offsets", () => {
 test("buttons transpose each song independently from its original text", async () => {
   function createSong(original) {
     const text = { textContent: original };
-    const status = { textContent: "Orig" };
+    const status = { textContent: "0" };
     const buttons = [-1, 1].map(step => ({
       dataset: { transpose: String(step) },
       addEventListener(event, listener) {
