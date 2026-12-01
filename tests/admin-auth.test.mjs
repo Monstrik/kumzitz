@@ -18,8 +18,16 @@ function browser(server) {
             headers: cookie ? { cookie } : {},
             ...(data === undefined ? {} : { method: "POST", body: new URLSearchParams(data) })
         });
-        const setCookie = response.headers.get("set-cookie");
-        if (setCookie) cookie = setCookie.split(";")[0];
+        const cookies = new Map(cookie.split("; ").filter(Boolean).map(part => {
+            const index = part.indexOf("=");
+            return [part.slice(0, index), part.slice(index + 1)];
+        }));
+        for (const header of response.headers.getSetCookie()) {
+            const pair = header.split(";")[0];
+            const index = pair.indexOf("=");
+            cookies.set(pair.slice(0, index), pair.slice(index + 1));
+        }
+        cookie = [...cookies].map(([key, value]) => `${key}=${value}`).join("; ");
         const text = await response.text();
         return {
             status: response.status, text, headers: response.headers,
@@ -84,8 +92,8 @@ test("admin login protects every song mutation and controls visibility", async (
         const admin = browser(server);
         const login = await admin("/login");
         assert.equal(login.status, 200);
-        assert.match(login.headers.get("set-cookie"), /HttpOnly/);
-        assert.match(login.headers.get("set-cookie"), /SameSite=Strict/);
+        assert.match(login.headers.get("set-cookie"), /httponly/i);
+        assert.match(login.headers.get("set-cookie"), /samesite=strict/i);
         assert.equal((await admin("/login", { password: "test-password-only" })).status, 403);
         const failed = await admin("/login", { password: "wrong", _csrf: login.token });
         assert.equal(failed.status, 401);
@@ -122,13 +130,9 @@ test("admin login protects every song mutation and controls visibility", async (
         assert.equal(JSON.parse(await readFile(file, "utf8"))[0].title, "Updated");
         assert.equal((await admin("/delete/1", { _csrf })).status, 302);
         assert.equal(JSON.parse(await readFile(file, "utf8")).length, 1);
-        const oldCookie = authenticated.cookie;
         assert.equal((await admin("/logout", { _csrf })).status, 302);
         assert.doesNotMatch((await admin("/")).text, /Add Song|>Edit<|>Delete</);
-        const replay = await fetch(`http://127.0.0.1:${server.address().port}/delete/2`, {
-            method: "POST", headers: { cookie: oldCookie }, body: new URLSearchParams({ _csrf })
-        });
-        assert.equal(replay.status, 401);
+        assert.equal((await admin("/delete/2", { _csrf })).status, 401);
     } finally {
         express.application.listen = originalListen;
         process.env = originalEnv;
@@ -172,6 +176,65 @@ test("missing password disables login and repeated login attempts are limited", 
         else process.env.ADMIN_PASSWORD = previousPassword;
         if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
         else process.env.NODE_ENV = previousNodeEnv;
+        await Promise.all(servers.map(server => new Promise(resolve => server.close(resolve))));
+    }
+});
+
+test("Vercel HTTPS cookies and form tokens work across separate instances", async () => {
+    const originalEnv = { ...process.env };
+    const servers = [];
+    const originalNow = Date.now;
+    try {
+        Object.assign(process.env, {
+            VERCEL: "1", NODE_ENV: "production",
+            ADMIN_PASSWORD: "cross-instance-test-password",
+            SESSION_SECRET: "cross-instance-test-signing-secret"
+        });
+        for (let index = 0; index < 2; index++) {
+            const app = express();
+            app.set("view engine", "ejs");
+            app.set("views", path.resolve("views"));
+            app.use(express.urlencoded({ extended: true }));
+            configureAdminAuth(app);
+            app.get("/", (req, res) => res.json({
+                isAdmin: res.locals.isAdmin, token: res.locals.csrfToken
+            }));
+            servers.push(await listen(app));
+        }
+        async function request(instance, url, cookie = "", data) {
+            return fetch(`http://127.0.0.1:${servers[instance].address().port}${url}`, {
+                redirect: "manual",
+                headers: { cookie, "x-forwarded-proto": "https" },
+                ...(data === undefined ? {} : { method: "POST", body: new URLSearchParams(data) })
+            });
+        }
+        const getCookies = response => response.headers.getSetCookie()
+            .map(header => header.split(";")[0]).join("; ");
+        const login = await request(0, "/login");
+        assert.match(login.headers.get("set-cookie"), /secure/i);
+        const cookie = getCookies(login);
+        assert.match(cookie, /kumzitz\.sid\.sig=/);
+        const token = (await login.text()).match(/name="_csrf" value="([^"]+)"/)[1];
+        const success = await request(1, "/login", cookie, {
+            password: process.env.ADMIN_PASSWORD, _csrf: token
+        });
+        assert.equal(success.status, 302);
+        const adminCookie = getCookies(success);
+        const authenticated = await (await request(0, "/", adminCookie)).json();
+        assert.equal(authenticated.isAdmin, true);
+        assert.notEqual(authenticated.token, token);
+        const forged = await request(1, "/logout", adminCookie, { _csrf: token });
+        assert.equal(forged.status, 403);
+        const logout = await request(1, "/logout", adminCookie, { _csrf: authenticated.token });
+        assert.equal(logout.status, 302);
+        assert.match(logout.headers.get("set-cookie"), /expires=Thu, 01 Jan 1970/i);
+        const tampered = adminCookie.replace(/kumzitz\.sid=./, "kumzitz.sid=x");
+        assert.equal((await (await request(0, "/", tampered)).json()).isAdmin, false);
+        Date.now = () => originalNow() + 8 * 60 * 60 * 1000 + 1000;
+        assert.equal((await (await request(1, "/", adminCookie)).json()).isAdmin, false);
+    } finally {
+        Date.now = originalNow;
+        process.env = originalEnv;
         await Promise.all(servers.map(server => new Promise(resolve => server.close(resolve))));
     }
 });

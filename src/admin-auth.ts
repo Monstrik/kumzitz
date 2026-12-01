@@ -1,17 +1,10 @@
-import { createHash, randomBytes, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { Express, RequestHandler } from "express";
-import session from "express-session";
+import cookieSession from "cookie-session";
 import { rateLimit } from "express-rate-limit";
 
-declare module "express-session" {
-    interface SessionData {
-        isAdmin?: boolean;
-        csrfToken?: string;
-    }
-}
-
 export const requireAdmin: RequestHandler = (req, res, next) => {
-    if (!req.session.isAdmin) {
+    if (!req.session?.isAdmin) {
         if (req.method === "GET") res.redirect("/login");
         else res.status(401).send("Admin login required.");
         return;
@@ -20,7 +13,7 @@ export const requireAdmin: RequestHandler = (req, res, next) => {
 };
 
 export const requireCsrf: RequestHandler = (req, res, next) => {
-    if (typeof req.body?._csrf !== "string" || req.body._csrf !== req.session.csrfToken) {
+    if (typeof req.body?._csrf !== "string" || req.body._csrf !== req.session?.csrfToken) {
         res.status(403).send("Invalid form token. Reload the page and try again.");
         return;
     }
@@ -31,19 +24,27 @@ export function configureAdminAuth(app: Express) {
     const password = process.env.ADMIN_PASSWORD;
     if (!password) console.warn("ADMIN_PASSWORD is not set; admin login is disabled.");
 
-    app.use(session({
+    if (process.env.VERCEL === "1") app.set("trust proxy", 1);
+    const lifetime = 8 * 60 * 60 * 1000;
+    // Stable across instances; changing the password or secret invalidates existing cookies.
+    const signingKey = password
+        ? createHmac("sha256", process.env.SESSION_SECRET || password)
+            .update(`kumzitz-admin-session:${password}`).digest("hex")
+        : randomBytes(32).toString("hex");
+    app.use(cookieSession({
         name: "kumzitz.sid",
-        secret: randomBytes(32).toString("hex"),
-        resave: false,
-        saveUninitialized: false,
-        cookie: {
-            httpOnly: true,
-            sameSite: "strict",
-            secure: process.env.NODE_ENV === "production",
-            maxAge: 8 * 60 * 60 * 1000
-        }
+        keys: [signingKey],
+        httpOnly: true,
+        sameSite: "strict",
+        secure: process.env.NODE_ENV === "production" || process.env.VERCEL === "1",
+        maxAge: lifetime
     }));
     app.use((req, res, next) => {
+        const now = Date.now();
+        if (!req.session || typeof req.session.expiresAt !== "number" ||
+            req.session.expiresAt <= now) {
+            req.session = { expiresAt: now + lifetime };
+        }
         req.session.csrfToken ||= randomBytes(32).toString("hex");
         res.locals.csrfToken = req.session.csrfToken;
         res.locals.isAdmin = req.session.isAdmin === true;
@@ -52,7 +53,7 @@ export function configureAdminAuth(app: Express) {
     });
 
     app.get("/login", (req, res) => {
-        if (req.session.isAdmin) {
+        if (req.session?.isAdmin) {
             res.redirect("/");
             return;
         }
@@ -68,7 +69,7 @@ export function configureAdminAuth(app: Express) {
         standardHeaders: "draft-8",
         legacyHeaders: false,
         message: "Too many login attempts. Try again in 15 minutes."
-    }), requireCsrf, (req, res, next) => {
+    }), requireCsrf, (req, res) => {
         if (!password) {
             res.status(503).render("login", { error: "Admin login is not configured.", loginEnabled: false });
             return;
@@ -79,22 +80,16 @@ export function configureAdminAuth(app: Express) {
             res.status(401).render("login", { error: "Incorrect password.", loginEnabled: true });
             return;
         }
-        req.session.regenerate(error => {
-            if (error) return next(error);
-            req.session.isAdmin = true;
-            req.session.csrfToken = randomBytes(32).toString("hex");
-            req.session.save(error => {
-                if (error) return next(error);
-                res.redirect("/");
-            });
-        });
+        req.session = {
+            isAdmin: true,
+            csrfToken: randomBytes(32).toString("hex"),
+            expiresAt: Date.now() + lifetime
+        };
+        res.redirect("/");
     });
 
-    app.post("/logout", requireAdmin, requireCsrf, (req, res, next) => {
-        req.session.destroy(error => {
-            if (error) return next(error);
-            res.clearCookie("kumzitz.sid", { path: "/" });
-            res.redirect("/");
-        });
+    app.post("/logout", requireAdmin, requireCsrf, (req, res) => {
+        req.session = null;
+        res.redirect("/");
     });
 }
