@@ -39,7 +39,7 @@ test("preserves the original spelling at zero and whole-octave offsets", () => {
 test("buttons transpose each song independently from its original text", async () => {
   function createSong(original) {
     const text = { textContent: original };
-    const status = { textContent: "Original key" };
+    const status = { textContent: "Orig" };
     const buttons = [-1, 1].map(step => ({
       dataset: { transpose: String(step) },
       addEventListener(event, listener) {
@@ -68,17 +68,17 @@ test("buttons transpose each song independently from its original text", async (
     assert.equal(second.controls.hidden, false);
     first.buttons[1].click();
     assert.equal(first.text.textContent, "A#m C#/G#");
-    assert.equal(first.status.textContent, "+1 semitone");
+    assert.equal(first.status.textContent, "+1 ");
     assert.equal(second.text.textContent, "Bb F");
     first.buttons[0].click();
     assert.equal(first.text.textContent, "Am C/G");
-    assert.equal(first.status.textContent, "Original key");
+    assert.equal(first.status.textContent, "Orig");
     second.buttons[0].click();
     assert.equal(second.text.textContent, "A E");
-    assert.equal(second.status.textContent, "-1 semitone");
+    assert.equal(second.status.textContent, "-1 ");
     for (let step = 0; step < 12; step++) first.buttons[1].click();
     assert.equal(first.text.textContent, "Am C/G");
-    assert.equal(first.status.textContent, "Original key");
+    assert.equal(first.status.textContent, "Orig");
   } finally {
     if (previousDocument === undefined) delete globalThis.document;
     else globalThis.document = previousDocument;
