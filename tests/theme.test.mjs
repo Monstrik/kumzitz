@@ -44,13 +44,14 @@ test("theme defaults to dark and can switch between light and dark", () => {
   const { root, button, storage } = setup();
   assert.equal(root.dataset.theme, "dark");
   assert.equal(button.hidden, false);
-  assert.equal(button.textContent, "Light theme");
+  assert.equal(button.attributes.title, "Switch to light theme");
   for (const theme of ["light", "dark"]) {
     button.click();
     assert.equal(root.dataset.theme, theme);
     assert.equal(storage.get("kumzitz.theme"), theme);
     assert.equal(button.attributes["aria-pressed"], String(theme === "light"));
-    assert.equal(button.textContent, theme === "light" ? "Dark theme" : "Light theme");
+    assert.equal(button.attributes.title, theme === "light" ? "Switch to dark theme" : "Switch to light theme");
+    assert.equal(button.attributes["aria-label"], "Light theme");
   }
 });
 

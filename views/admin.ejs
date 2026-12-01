@@ -1,44 +1,43 @@
 <html>
-  <head>
+<head>
     <title>Kumzitz</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <link rel="stylesheet" href="/css/styles.css">
-  </head>
-  <body>
-    <h1>Add Song</h1>
+</head>
+<body>
+<h1>Add Song</h1>
 
-    <form method="POST" action="/add-song">
-    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+<form method="POST" action="/add-song">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"/>
 
     <input
-      name="title"
-      placeholder="Song title"
-      required
+            name="title"
+            placeholder="Song title"
+            required
     />
 
     <textarea
-      name="chords"
-      aria-describedby="chords-help"
-      rows="10"
-      placeholder="Chords"
-      required
+            name="chords"
+            aria-describedby="chords-help"
+            rows="10"
+            placeholder="Chords"
+            required
     ></textarea>
-    <p id="chords-help">For transposition, put chords on their own lines (Am G C) or in brackets within lyrics ([Am]Hello).</p>
+    <p id="chords-help">For transposition, put chords on their own lines (Am G C) or in brackets within lyrics
+        ([Am]Hello).</p>
 
     <input
-      name="video_url"
-      placeholder="YouTube URL"
+            name="video_url"
+            placeholder="YouTube URL"
     />
 
 
-      <button type="submit">
+    <button type="submit">
         Save Song
-      </button>
+    </button>
+    <a href="/">Back</a>
+</form>
 
-    </form>
 
-    <p>
-      <a href="/">← Back</a>
-    </p>
-  </body>
+</body>
 </html>

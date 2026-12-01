@@ -3,9 +3,9 @@ const themeButton = document.querySelector("#theme");
 function applyTheme(theme) {
   const selected = theme === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = selected;
-  themeButton.textContent = selected === "dark" ? "Light theme" : "Dark theme";
   themeButton.setAttribute("aria-label", "Light theme");
   themeButton.setAttribute("aria-pressed", String(selected === "light"));
+  themeButton.setAttribute("title", selected === "dark" ? "Switch to light theme" : "Switch to dark theme");
 }
 
 try {
