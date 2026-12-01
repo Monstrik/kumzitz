@@ -4,6 +4,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="/css/styles.css">
     <script type="module" src="/js/song-transposition.mjs"></script>
+    <script src="/js/theme.js" defer></script>
   </head>
   <body>
     <h1>🎸 Kumzitz</h1>
@@ -32,14 +33,17 @@
     </div>
     <% }) %>
 
-    <% if (isAdmin) { %>
-      <p><a href="/admin">Add Song</a></p>
+    <div class="page-actions">
+      <% if (isAdmin) { %>
+      <a class="button-link" href="/admin">Add Song</a>
       <form method="POST" action="/logout">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
         <button type="submit">Log out</button>
       </form>
     <% } else { %>
-      <p><a href="/login">Log-in</a></p>
+      <a class="button-link" href="/login">Log-in</a>
     <% } %>
+      <button id="theme" type="button" aria-label="Light theme" aria-pressed="false" hidden>Light theme</button>
+    </div>
   </body>
 </html>
