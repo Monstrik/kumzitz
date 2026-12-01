@@ -11,8 +11,8 @@ document.querySelectorAll(".song").forEach(song => {
     button.addEventListener("click", () => {
       semitones = (semitones + Number(button.dataset.transpose)) % 12;
       text.textContent = transposeSong(original, semitones);
-      status.textContent = semitones === 0 ? "Orig"
-        : `${semitones > 0 ? "+" : ""}${semitones} ${Math.abs(semitones) === 1 ? "" : "s"}`;
+      status.textContent = semitones === 0 ? "0"
+        : `${semitones > 0 ? "+" : ""}${semitones}`;
     });
   });
 

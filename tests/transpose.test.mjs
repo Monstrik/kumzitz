@@ -68,17 +68,17 @@ test("buttons transpose each song independently from its original text", async (
     assert.equal(second.controls.hidden, false);
     first.buttons[1].click();
     assert.equal(first.text.textContent, "A#m C#/G#");
-    assert.equal(first.status.textContent, "+1 ");
+    assert.equal(first.status.textContent, "+1");
     assert.equal(second.text.textContent, "Bb F");
     first.buttons[0].click();
     assert.equal(first.text.textContent, "Am C/G");
-    assert.equal(first.status.textContent, "Orig");
+    assert.equal(first.status.textContent, "0");
     second.buttons[0].click();
     assert.equal(second.text.textContent, "A E");
-    assert.equal(second.status.textContent, "-1 ");
+    assert.equal(second.status.textContent, "-1");
     for (let step = 0; step < 12; step++) first.buttons[1].click();
     assert.equal(first.text.textContent, "Am C/G");
-    assert.equal(first.status.textContent, "Orig");
+    assert.equal(first.status.textContent, "0");
   } finally {
     if (previousDocument === undefined) delete globalThis.document;
     else globalThis.document = previousDocument;
