@@ -123,6 +123,13 @@ input, textarea {
   margin: 0;
 }
 
+.app-version {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
 .page-actions #theme {
   margin-left: auto;
   cursor: pointer;
