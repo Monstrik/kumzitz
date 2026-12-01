@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import express, { ErrorRequestHandler } from "express";
 import path from "path";
 import { createLocalSongStore, createSupabaseSongStore, SongNotFoundError } from "./song-store";
+import { configureAdminAuth, requireAdmin, requireCsrf } from "./admin-auth";
 
 dotenv.config();
 
@@ -21,6 +22,7 @@ app.set('views', path.join(__dirname, '../views'));
 app.use(express.static(path.join(__dirname, '../public')));
 
 app.use(express.urlencoded({ extended: true }));
+configureAdminAuth(app);
 
 
 app.get("/", async (req, res) => {
@@ -28,11 +30,11 @@ app.get("/", async (req, res) => {
     res.render('index', { songs: await songs.list() });
 });
 
-app.get("/admin", (req, res) => {
+app.get("/admin", requireAdmin, (req, res) => {
     res.render('admin');
 });
 
-app.post("/add-song", async (req, res) => {
+app.post("/add-song", requireAdmin, requireCsrf, async (req, res) => {
 
     const { title, chords, video_url } = req.body;
 
@@ -41,12 +43,12 @@ app.post("/add-song", async (req, res) => {
     res.redirect("/");
 });
 
-app.get("/edit/:id", async (req, res) => {
+app.get<{ id: string }>("/edit/:id", requireAdmin, async (req, res) => {
     const { id } = req.params;
     res.render('edit', { song: await songs.get(id) });
 });
 
-app.post("/edit/:id", async (req, res) => {
+app.post<{ id: string }>("/edit/:id", requireAdmin, requireCsrf, async (req, res) => {
     const { id } = req.params;
     const { title, chords, video_url } = req.body;
 
@@ -55,7 +57,7 @@ app.post("/edit/:id", async (req, res) => {
     res.redirect("/");
 });
 
-app.post("/delete/:id", async (req, res) => {
+app.post<{ id: string }>("/delete/:id", requireAdmin, requireCsrf, async (req, res) => {
     const { id } = req.params;
 
     await songs.delete(id);

@@ -2,6 +2,28 @@
 
 An Express songbook with chords, videos, and per-song transposition controls.
 
+## Tests
+
+Run `pnpm test` to build TypeScript and run all tests.
+
+## Admin mode
+
+Set `ADMIN_PASSWORD` to a strong, unique password in `.env`, then restart the
+server. Use **Admin login** on the home page to sign in. Only signed-in admins
+can add, edit, or delete songs; everyone can view songs and transpose chords.
+If the password is empty or missing, admin login is disabled.
+
+Logins expire after eight hours. Logging out invalidates the session. Sessions
+are stored in server memory and cleared on restart, including after changing the
+password. This session setup supports a single server process.
+Login attempts are rate limited, and all modifying forms require session-bound
+form tokens.
+
+Use HTTPS when deployed; `NODE_ENV=production` requires HTTPS for session cookies.
+If HTTPS is terminated at a reverse proxy, configure Express's `trust proxy`
+for that trusted proxy before the session middleware. Do not expose Supabase
+write credentials to browsers; protect direct database access with Supabase RLS.
+
 ## Run with local data
 
 ```sh

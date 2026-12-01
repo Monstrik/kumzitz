@@ -6,17 +6,21 @@
   "scripts": {
     "dev": "ts-node-dev src/server.ts",
     "dev:local": "DATA_SOURCE=local ts-node-dev --ignore-watch src/data src/server.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "test": "pnpm build && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.105.4",
     "@types/fs-extra": "^11.0.4",
     "dotenv": "^17.4.2",
     "ejs": "^5.0.2",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.5",
+    "express-session": "^1.19.0"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/express-session": "^1.19.0",
     "@types/node": "^25.7.0",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.5.3"

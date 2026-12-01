@@ -8,6 +8,7 @@
     <h1>Edit Song</h1>
 
     <form method="POST" action="/edit/<%= song.id %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
 
     <input
       name="title"

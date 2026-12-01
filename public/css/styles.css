@@ -14,16 +14,39 @@ body {
   margin-bottom: 20px;
 }
 
-.transposition-controls:not([hidden]) {
+.song-footer {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-top: 16px;
+}
+
+.song-footer .video-button {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #4CAF50;
+  color: white;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.transposition-controls:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 12px;
+  text-align: center;
 }
 
 .transposition-controls button {
   cursor: pointer;
-  font-size: 20px;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 6px;
+  font-size: 16px;
 }
 
 .song-text {
